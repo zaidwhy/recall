@@ -1,6 +1,6 @@
 <picture>
 <source media="(max-width: 600px)" srcset=".github/plate-narrow.svg">
-<img src=".github/plate.svg" alt="Recall: Point, ask out loud, and get back the exact frame the camera saw it in. Recall@1 10 of 10; 149 ms median latency; local ONNX embeddings. Core strip: 224 commits over 20 weeks, Jun 2026 to Oct 2026." width="100%">
+<img src=".github/plate.svg" alt="Recall: Point, ask out loud, and get back the exact frame the camera saw it in. Recall@1 10 of 10; 149 ms median search; local ONNX embeddings. Core strip: 224 commits over 20 weeks, Jun 2026 to Oct 2026." width="100%">
 </picture>
 
 # Recall - an AI with a photographic memory of your world
@@ -143,9 +143,11 @@ cloudflared tunnel --url http://localhost:8000
 |--------|-------|
 | Recall@1 | 10/10 (100%) |
 | Recall@3 | 10/10 (100%) |
-| Median latency | 149.3 ms |
-| P95 latency | 166.9 ms |
+| Median search latency | 149.3 ms |
+| P95 search latency | 167.3 ms |
 | Corpus | 20 observations |
+
+What this measures: plain vector search over ten hand-written cases plus distractors. It does not run the time-decay re-ranking, object-name match or confidence gate that the app uses, and latency is the search alone, not the time to a spoken answer.
 
 <details>
 <summary>Per-case breakdown</summary>

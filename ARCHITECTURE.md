@@ -147,7 +147,7 @@ floor are logged once at startup, and every blocked Flash call logs a human-read
 reason (budget exhausted vs. rate-floor wait). No per-request cost/latency aggregation
 beyond what `perception.analyze_frame()` already returns (`latency_ms` per call) - the
 eval benchmark (`python -m eval.benchmark`, isolated temp ChromaDB, never touches real
-data) is the closest thing to a trend line today: 10/10 recall@1 on a fixed 10-item eval
+data) is the closest thing to a trend line today: 10/10 recall@1 for plain vector search on a fixed 10-item eval
 set, 149ms median retrieval latency.
 
 ## Cost

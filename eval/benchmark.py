@@ -10,6 +10,7 @@ data/chroma store is never touched.
 from __future__ import annotations
 
 import argparse
+import math
 import shutil
 import statistics
 import tempfile
@@ -213,9 +214,16 @@ def run_benchmark(
 # Report
 # ---------------------------------------------------------------------------
 
+SCOPE_NOTE = (
+    "What this measures: plain vector search over ten hand-written cases plus distractors. "
+    "It does not run the time-decay re-ranking, object-name match or confidence gate that the app uses, "
+    "and latency is the search alone, not the time to a spoken answer."
+)
+
+
 def _p95(vals: list[float]) -> float:
     s = sorted(vals)
-    return s[max(0, int(len(s) * 0.95) - 1)]
+    return s[math.ceil(len(s) * 0.95) - 1]
 
 
 def build_report(results: list[CaseResult]) -> str:
@@ -235,9 +243,11 @@ def build_report(results: list[CaseResult]) -> str:
         "|--------|-------|",
         f"| Recall@1 | {r1}/{n} ({100 * r1 / n:.0f}%) |",
         f"| Recall@3 | {r3}/{n} ({100 * r3 / n:.0f}%) |",
-        f"| Median latency | {statistics.median(latencies):.1f} ms |",
-        f"| P95 latency | {_p95(latencies):.1f} ms |",
+        f"| Median search latency | {statistics.median(latencies):.1f} ms |",
+        f"| P95 search latency | {_p95(latencies):.1f} ms |",
         f"| Corpus | {corpus} observations |",
+        "",
+        SCOPE_NOTE,
         "",
         "<details>",
         "<summary>Per-case breakdown</summary>",
@@ -258,8 +268,8 @@ def build_report(results: list[CaseResult]) -> str:
         "",
         "</details>",
         "",
-        "To reproduce: `python -m eval.benchmark` (creates an isolated temp ChromaDB"
-        " - never touches production data).",
+        "To reproduce: `python -m eval.benchmark --dry-run` (creates an isolated temp ChromaDB"
+        " - never touches production data; without the flag it also rewrites this section).",
         "",
         "---",
         "",
