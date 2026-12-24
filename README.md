@@ -64,7 +64,7 @@ Most "AI + camera" projects pipe a frame to a vision model and echo the response
 1. **Persistent spatial memory.** Descriptions are embedded into a local vector store that survives across sessions. The AI doesn't re-see your room - it *remembers* it.
 2. **Time-decay re-ranking.** Recent sightings score higher than old ones. If your keys moved from the kitchen counter to your pocket, the recall reflects that.
 3. **Gemini Live function calling.** The voice AI doesn't know where things are - it calls a tool. The tool searches the vector store. This is how you get a reliable answer instead of a hallucinated one.
-4. **Free, local embeddings.** ChromaDB's default ONNX model runs entirely on-device. No embedding API, no third-party data retention.
+4. **Free, local embeddings.** ChromaDB's default ONNX model runs entirely on-device. No embedding API. Frames, voice and recalled memories do go to Gemini: see [Privacy](#privacy).
 5. **Quota-aware ingestion.** The ingest loop enforces a 120-second minimum between vision API calls and a daily budget counter visible on screen - so 20 free-tier calls last an entire demo session.
 
 ---
@@ -171,8 +171,16 @@ To reproduce: `python -m eval.benchmark --dry-run` (creates an isolated temp Chr
 
 ## Privacy
 
-- **What leaves your device:** JPEG frames (sent to Gemini Flash for analysis), mic audio (streamed to Gemini Live during voice sessions)
-- **What stays local:** all memory descriptions, embeddings, and thumbnails - stored in `data/` on your machine, never uploaded
+What leaves the machine running the backend, when, and to whom:
+
+- **Camera frames, to Gemini Flash:** while recording, each frame that passes the scene-change and quota checks, and any frame you send with **Analyze**. Gemini writes the description, object list and location label that become the memory.
+- **Mic audio, to Gemini Live:** during each voice turn.
+- **Matching memories, to Gemini Live:** when a voice question triggers a memory search, up to three memories are sent back to the model: location, description, object list and how long ago each was seen. Weak matches are sent too, marked not confident. Asking what Recall has seen sends every stored location label.
+- **Phone traffic, through the tunnel:** a frame every 2 seconds while recording, audio, and the memories and thumbnails shown on screen all pass through Cloudflare when you use cloudflared.
+
+What Google keeps from these requests is set by its Gemini API terms, not by this project.
+
+- **What is stored in `data/`:** memory descriptions, embeddings and thumbnails, on the machine running the backend. The embeddings are never sent to Gemini. On a hosted copy, that machine is the host's server, not yours.
 - **Embeddings:** generated locally via ONNX (`all-MiniLM-L6-v2`) - no embedding API calls
 - **To delete everything:** `rm -rf data/` - the ChromaDB collection and all thumbnails are gone
 
