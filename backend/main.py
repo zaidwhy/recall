@@ -120,7 +120,7 @@ log.info("Vision model: %s  |  min gap between Flash calls: %ds", perception.VIS
 def _flash_blocked() -> str | None:
     """Return a human-readable reason if a Flash call is not allowed right now, else None."""
     if _flash_calls_today >= FLASH_DAILY_BUDGET:
-        return f"Daily vision budget ({FLASH_DAILY_BUDGET} calls) reached. Resets at midnight."
+        return f"Daily vision budget ({FLASH_DAILY_BUDGET} calls) reached. Resets when the server restarts."
     gap = time.time() - _last_flash_call
     if gap < FLASH_MIN_GAP_S:
         wait = int(FLASH_MIN_GAP_S - gap) + 1

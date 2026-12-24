@@ -41,6 +41,6 @@ cloudflared prints an `https://*.trycloudflare.com` URL. Open that URL on your p
 
 ## Notes
 
-- The free-tier `gemini-2.5-flash` quota is 20 vision calls/day; the ingest loop stops at 18 to keep 2 in reserve. Quota resets at midnight. Do not enable billing: it removes the free tier.
+- The free-tier `gemini-2.5-flash` quota is 20 vision calls/day; the ingest loop stops at 18 to keep 2 in reserve. Google's quota resets at midnight; Recall's own counter resets only when the server restarts, so restart it for a new day's calls. Do not enable billing: it removes the free tier.
 - To wipe all memories: delete the `data/` folder.
 - Eval: `python -m eval.benchmark` (uses an isolated temp ChromaDB, never touches `data/`).
