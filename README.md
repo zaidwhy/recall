@@ -97,7 +97,7 @@ Most "AI + camera" projects pipe a frame to a vision model and echo the response
 - **WS reconnect banner** - if the tunnel drops, a yellow banner appears with a one-tap reconnect button
 - **Empty recording state** - when recording has started but no scenes exist yet, shows a helpful prompt instead of a blank screen
 - **Rate-limit backoff** - on 429 errors the backend parses the retry delay from Gemini's response and sleeps exactly that long
-- **Daily budget guard** - ingest loop and analyze handler share a counter; stops at 18/20 to keep 2 in reserve
+- **Daily budget guard** - ingest loop and analyze handler share a counter; stops at 18/20 to keep 2 in reserve. The counter is in memory: it resets when the server restarts, not at midnight
 
 ---
 

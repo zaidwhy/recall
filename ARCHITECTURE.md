@@ -17,8 +17,8 @@ vision model's free daily quota and a $0 hosting budget.
 - Work from a phone browser over HTTPS with no app install, camera and microphone both
   live, low enough friction that a demo visitor can use it in under a minute.
 - Be measurable: an eval benchmark against a fixed set of scenes, not just a live demo.
-- Stay entirely inside Gemini's free tier - 20 vision calls/day - with a hard budget
-  ceiling that is impossible to exceed by accident.
+- Stay inside Gemini's free tier - 20 vision calls/day - with a budget ceiling per
+  server run. The counter is in memory, so a restart starts it again from zero.
 
 ## Constraints
 
@@ -105,8 +105,8 @@ FastAPI app (backend/main.py, 461 lines)
   formula (one more tunable weight) in exchange for "where did I last see my keys"
   correctly preferring the recent sighting over an older, equally-similar one.
 - **Hard daily budget below the real quota, not equal to it**: gives up 2 calls/day of
-  headroom in exchange for a demo that can never hard-fail mid-session from quota
-  exhaustion.
+  headroom in exchange for a demo that stops cleanly before the quota runs out, unless
+  the server was restarted that day.
 - **No persistent disk on Render**: $0 hosting cost, at the cost of memories not
   surviving a redeploy or a cold spin-down - a real limitation, but the right tradeoff
   for a public demo rather than a personal daily-use deployment.
@@ -152,8 +152,8 @@ set, 149ms median retrieval latency.
 
 ## Cost
 
-$0. Vision calls stay inside Gemini's free tier by construction (18/day hard cap, 120s
-floor). Embeddings are local and free (bundled ONNX model, no API call). Render's free
+$0. Vision calls are capped at 18 per server run with a 120s floor; a restart resets the
+count. Embeddings are local and free (bundled ONNX model, no API call). Render's free
 web-service tier hosts the backend; Vercel-equivalent static hosting is unnecessary since
 the same FastAPI process serves the built frontend. The only recurring cost is the
 demo's traded-away durability (no persistent disk), not money.
