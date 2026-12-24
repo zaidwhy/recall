@@ -40,7 +40,7 @@ def test_rewrite_keeps_the_reproduce_line_and_later_sections(tmp_path):
     readme.write_text(_README, encoding="utf-8")
     update_readme(build_report(_results()), readme)
     text = readme.read_text(encoding="utf-8")
-    assert text.count("To reproduce: `python -m eval.benchmark`") == 1
+    assert text.count("To reproduce: `python -m eval.benchmark --dry-run`") == 1
     assert "## Privacy\n\nkept" in text
     assert "*Last run: old*" not in text
 
