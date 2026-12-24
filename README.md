@@ -65,7 +65,7 @@ Most "AI + camera" projects pipe a frame to a vision model and echo the response
 2. **Time-decay re-ranking.** Recent sightings score higher than old ones. If your keys moved from the kitchen counter to your pocket, the recall reflects that.
 3. **Gemini Live function calling.** The voice AI doesn't know where things are - it calls a tool. The tool searches the vector store. This is how you get a reliable answer instead of a hallucinated one.
 4. **Free, local embeddings.** ChromaDB's default ONNX model runs entirely on-device. No embedding API. Frames, voice and recalled memories do go to Gemini: see [Privacy](#privacy).
-5. **Quota-aware ingestion.** The ingest loop enforces a 120-second minimum between vision API calls and a daily budget counter visible on screen - so 20 free-tier calls last an entire demo session.
+5. **Quota-aware ingestion.** The ingest loop enforces a 120-second minimum between vision API calls and a daily budget, counted in the Debug panel - so 20 free-tier calls last an entire demo session.
 
 ---
 
@@ -75,7 +75,7 @@ Most "AI + camera" projects pipe a frame to a vision model and echo the response
 - **Auto-start recording** - camera opens and recording begins automatically; no second tap required
 - **Scanning indicator** - when a Flash call fires, the recording pill turns blue ("Scanning…") and a sweep overlay appears on the video so you always know when a capture is happening
 - **Countdown timer** - pill shows `· 87s` counting down to the next available scan, then `· ready` when the gap has elapsed
-- **Budget indicator** - pill shows remaining daily calls (e.g. `· 14 calls left`); turns yellow when budget is exhausted
+- **Budget indicator** - pill turns yellow and shows `· budget full` when the budget is used up; the Debug panel counts calls used (e.g. `4/18 calls`)
 - **Dynamic header** - tagline updates live: "scanning…" during a Flash call, "next scan in Xs" between calls
 
 ### Memory timeline
@@ -131,7 +131,7 @@ cloudflared tunnel --url http://localhost:8000
 # 4. Open the tunnel URL on your phone → Start camera → recording begins automatically
 ```
 
-> **Free tier note:** `gemini-2.5-flash` has 20 vision calls per day on the free tier. The recording pill shows how many calls remain. Quota resets at midnight. Do **not** enable billing - it removes the free tier.
+> **Free tier note:** `gemini-2.5-flash` has 20 vision calls per day on the free tier. The Debug panel shows how many calls are used. Quota resets at midnight. Do **not** enable billing - it removes the free tier.
 
 ---
 
