@@ -14,8 +14,9 @@ PRs are welcome.
    gap between Flash calls and the 18/20 daily budget cap exist to keep the free tier
    usable for a full demo session; any change to `backend/` logic that governs them
    needs a corresponding test in `tests/test_rate_limit.py`.
-4. **Privacy stays intact.** Frames and mic audio leave the device only to reach
-   Gemini; embeddings, thumbnails, and memory descriptions stay local in `data/`. Don't
+4. **Privacy stays intact.** The backend sends frames, mic audio and, in voice
+   sessions, matching memories (description, objects, location, age) and location labels
+   to Gemini, and nothing to any other service. Embeddings stay in `data/`. Don't
    add telemetry or a new outbound call without calling it out in the PR description.
 
 ## Dev setup

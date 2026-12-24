@@ -1,6 +1,6 @@
 """Episodic memory store - ChromaDB wrapper.
 
-Persistent, local-only. Uses the bundled ONNX embedding model (all-MiniLM-L6-v2)
+Persistent, stored on local disk; tools.py sends matches to Gemini Live. Uses the bundled ONNX embedding model (all-MiniLM-L6-v2)
 so embeddings are free and offline. No Gemini embedding calls needed.
 """
 from __future__ import annotations

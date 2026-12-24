@@ -67,7 +67,7 @@ Do **not** run a persistent always-on Live session to "watch" the room - session
 - **Interaction path (Live):** open a **Gemini Live session only when the user is actively asking** (voice Q&A), then close it.
 
 ### Privacy by design (a maturity signal recruiters notice)
-- **Local-only storage** (ChromaDB + thumbnails on disk).
+- **Local storage** (ChromaDB + thumbnails on disk); voice sessions still send matching memories to Gemini Live.
 - **Visible record on/off toggle** + clear recording indicator.
 - **Memory management:** view/delete observations; optional auto-expiry.
 - Document this in the README as a design principle.
