@@ -12,4 +12,6 @@ google-genai==2.10.0
 
 # Memory store. Ships a local ONNX embedding model (all-MiniLM-L6-v2) - embeddings are free + offline.
 chromadb==1.5.9
+# chromadb sets no upper bound here but calls enable_truncation, which tokenizers 1.0 removed.
+tokenizers==0.23.3
 numpy==2.5.0

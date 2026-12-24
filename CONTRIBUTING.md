@@ -20,10 +20,10 @@ PRs are welcome.
 
 ## Dev setup
 
-Follow the Quick start in [README.md](README.md) (global Python, no venv), then:
+Follow the Quick start in [README.md](README.md), then:
 
 ```bash
-pip install -r backend/requirements.txt
+pip install -r backend/requirements.txt pytest
 pytest tests/ -q
 ```
 
