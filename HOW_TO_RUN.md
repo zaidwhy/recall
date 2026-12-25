@@ -18,7 +18,7 @@ cd C:\Users\Asus\projects\recall
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-The first log line should read: `Vision model: gemini-2.5-flash | min gap between Flash calls: 120s`.
+The first log line should read: `Vision model: gemini-3.5-flash-lite | min gap between Flash calls: 120s`.
 If `RECALL_TOKEN` isn't set in `.env`, a second line logs a one-off generated token for this run -
 copy it, since every route (and the tunnel) now requires it.
 
@@ -41,6 +41,6 @@ cloudflared prints an `https://*.trycloudflare.com` URL. Open that URL on your p
 
 ## Notes
 
-- The free-tier `gemini-2.5-flash` quota is 20 vision calls/day; the ingest loop stops at 18 to keep 2 in reserve. Google's quota resets at midnight; Recall's own counter resets only when the server restarts, so restart it for a new day's calls. Do not enable billing: it removes the free tier.
+- The ingest loop stops at 18 vision calls. That cap dates from `gemini-2.5-flash`, which allowed 20 a day free and was retired on 2026-12-01; Google publishes no daily number for `gemini-3.5-flash-lite`, so check yours in AI Studio. Google's quota resets at midnight; Recall's own counter resets only when the server restarts, so restart it for a new day's calls. Do not enable billing: it removes the free tier.
 - To wipe all memories: delete the `data/` folder.
 - Eval: `python -m eval.benchmark` (uses an isolated temp ChromaDB, never touches `data/`).

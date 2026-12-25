@@ -18,5 +18,5 @@ see [CONTRIBUTING.md](../../CONTRIBUTING.md) ground rule 3 if it's quota-adjacen
 Any other approaches you thought about.
 
 **Additional context**
-Anything else relevant (related issues, links). Free-tier Gemini quota (20 vision
-calls/day) is a hard constraint - flag anything that would burn through it faster.
+Anything else relevant (related issues, links). Free-tier Gemini quota (Recall stops at 18
+vision calls) is a hard constraint - flag anything that would burn through it faster.

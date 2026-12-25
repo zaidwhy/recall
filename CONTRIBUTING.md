@@ -11,7 +11,7 @@ PRs are welcome.
    and never touches `data/`.
 2. **One concern per PR.** Small and surgical beats broad and clever.
 3. **Never touch the quota/rate-limit guards without tests.** The 120-second minimum
-   gap between Flash calls and the 18/20 daily budget cap exist to keep the free tier
+   gap between Flash calls and the 18-call budget cap exist to keep the free tier
    usable for a full demo session; any change to `backend/` logic that governs them
    needs a corresponding test in `tests/test_rate_limit.py`.
 4. **Privacy stays intact.** The backend sends frames, mic audio and, in voice
