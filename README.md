@@ -65,7 +65,7 @@ Most "AI + camera" projects pipe a frame to a vision model and echo the response
 2. **Time-decay re-ranking.** Recent sightings score higher than old ones. If your keys moved from the kitchen counter to your pocket, the recall reflects that.
 3. **Gemini Live function calling.** The voice AI doesn't know where things are - it calls a tool. The tool searches the vector store. This is how you get a reliable answer instead of a hallucinated one.
 4. **Free, local embeddings.** ChromaDB's default ONNX model runs entirely on-device. No embedding API. Frames, voice and recalled memories do go to Gemini: see [Privacy](#privacy).
-5. **Quota-aware ingestion.** The ingest loop enforces a 120-second minimum between vision API calls and a daily budget, counted in the Debug panel - so 20 free-tier calls last an entire demo session.
+5. **Quota-aware ingestion.** The ingest loop enforces a 120-second minimum between vision API calls and a daily budget, counted in the Debug panel - so a small free quota lasts an entire demo session.
 
 ---
 
@@ -97,7 +97,7 @@ Most "AI + camera" projects pipe a frame to a vision model and echo the response
 - **WS reconnect banner** - if the tunnel drops, a yellow banner appears with a one-tap reconnect button
 - **Empty recording state** - when recording has started but no scenes exist yet, shows a helpful prompt instead of a blank screen
 - **Rate-limit backoff** - on 429 errors the backend parses the retry delay from Gemini's response and sleeps exactly that long
-- **Daily budget guard** - ingest loop and analyze handler share a counter; stops at 18/20 to keep 2 in reserve. The counter is in memory: it resets when the server restarts, not at midnight
+- **Daily budget guard** - ingest loop and analyze handler share a counter; stops at 18 calls. The counter is in memory: it resets when the server restarts, not at midnight
 
 ---
 
@@ -121,7 +121,7 @@ pip install -r backend/requirements.txt
 echo GEMINI_API_KEY=your_key_here > .env
 
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-# First log line should say: Vision model: gemini-2.5-flash | min gap: 120s
+# First log line should say: Vision model: gemini-3.5-flash-lite | min gap: 120s
 # If RECALL_TOKEN isn't set in .env, the next line logs a one-off generated token - copy it.
 
 # 3. Tunnel  (second terminal; gives the phone an HTTPS URL - required for camera + mic)
@@ -131,7 +131,7 @@ cloudflared tunnel --url http://localhost:8000
 # 4. Open the tunnel URL on your phone → Start camera → recording begins automatically
 ```
 
-> **Free tier note:** `gemini-2.5-flash` has 20 vision calls per day on the free tier. The Debug panel shows how many calls are used. Quota resets at midnight. Do **not** enable billing - it removes the free tier.
+> **Free tier note:** Recall stops itself at 18 vision calls. The cap was set for `gemini-2.5-flash`, which allowed 20 a day free; Google retired it on 2026-12-01 and sends its calls to `gemini-3.5-flash-lite`, the default here now. No daily number is published for that model, so check yours in AI Studio. The Debug panel shows how many calls are used. Do **not** enable billing - it removes the free tier.
 
 ---
 
@@ -180,7 +180,7 @@ What leaves the machine running the backend, when, and to whom:
 - **Matching memories, to Gemini Live:** when a voice question triggers a memory search, up to three memories are sent back to the model: location, description, object list and how long ago each was seen. Weak matches are sent too, marked not confident. Asking what Recall has seen sends every stored location label.
 - **Phone traffic, through the tunnel:** a frame every 2 seconds while recording, audio, and the memories and thumbnails shown on screen all pass through Cloudflare when you use cloudflared.
 
-What Google keeps from these requests is set by its Gemini API terms, not by this project.
+What Google keeps from these requests is set by its Gemini API terms, not by this project. On the free tier, which Recall is built for, Google's pricing page says the content is used to improve its products; on a paid key it says it is not (read 2026-12-26).
 
 - **What is stored in `data/`:** memory descriptions, embeddings and thumbnails, on the machine running the backend. The embeddings are never sent to Gemini. On a hosted copy, that machine is the host's server, not yours.
 - **Embeddings:** generated locally via ONNX (`all-MiniLM-L6-v2`) - no embedding API calls
@@ -193,7 +193,7 @@ What Google keeps from these requests is set by its Gemini API terms, not by thi
 | Layer | Technology |
 |-------|-----------|
 | Voice | Gemini Live (`gemini-3.1-flash-live-preview`) - push-to-talk, function calling |
-| Vision | Gemini Flash (`gemini-2.5-flash`) - structured JSON output, scene analysis |
+| Vision | Gemini Flash (`gemini-3.5-flash-lite`) - structured JSON output, scene analysis |
 | Embeddings | `all-MiniLM-L6-v2` via ChromaDB (local ONNX, no API cost) |
 | Vector store | ChromaDB (persistent local store, L2 distance, time-decay re-ranking) |
 | Backend | FastAPI + WebSocket (single server for both frontend and WS) |

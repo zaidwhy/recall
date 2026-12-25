@@ -17,13 +17,13 @@ vision model's free daily quota and a $0 hosting budget.
 - Work from a phone browser over HTTPS with no app install, camera and microphone both
   live, low enough friction that a demo visitor can use it in under a minute.
 - Be measurable: an eval benchmark against a fixed set of scenes, not just a live demo.
-- Stay inside Gemini's free tier - 20 vision calls/day - with a budget ceiling per
+- Stay inside Gemini's free tier with a budget ceiling per
   server run. The counter is in memory, so a restart starts it again from zero.
 
 ## Constraints
 
-- `gemini-2.5-flash` free tier: 20 requests/day. The ingest loop stops at 18 to keep 2 in
-  reserve, and a 120-second floor between calls caps the maximum possible burn rate to 1
+- The ingest loop stops at 18 vision calls. `gemini-2.5-flash` allowed 20 a day free until its
+  retirement on 2026-12-01; no daily number is published for `gemini-3.5-flash-lite`. A 120-second floor between calls caps the maximum possible burn rate to 1
   call every 2 minutes regardless of how often the scene changes.
 - The tunnel exposing the phone-facing URL (cloudflared) is public by construction - a
   guessed or leaked URL must not be enough to read or wipe someone's camera memories.
@@ -90,7 +90,7 @@ FastAPI app (backend/main.py, 461 lines)
 |---|---|---|
 | A guessed or leaked tunnel URL | anyone could read or wipe camera memories over the public tunnel | `TokenAuthMiddleware` requires `RECALL_TOKEN` (header, query param, or cookie) on every route and the WebSocket, no exceptions |
 | Scene never changes but the loop keeps polling | wasted vision-quota calls | `has_scene_changed()` gates every call on an actual frame diff; polling every 5s costs nothing since Gemini is only called on a real change |
-| Vision quota exhausted mid-demo | ingestion silently stops working | a hard `FLASH_DAILY_BUDGET = 18` (below the real 20/day limit) plus a 120s floor between calls, both checked before every call, with a human-readable reason returned when blocked |
+| Vision quota exhausted mid-demo | ingestion silently stops working | a hard `FLASH_DAILY_BUDGET = 18` (set below the 20 a day `gemini-2.5-flash` allowed) plus a 120s floor between calls, both checked before every call, with a human-readable reason returned when blocked |
 | A "where is X" question with nothing matching in memory | a made-up answer would be worse than no answer | the 1.4 L2-distance confidence cutoff plus an explicit system-prompt rule to say so honestly when `confident=false` |
 | Render free-tier spin-down/redeploy | `data/` (all memories, thumbnails) is wiped | accepted for a demo; documented as a deliberate, non-durable tradeoff, not a bug |
 | Render's own HTTP health check | every route including `/health` requires the token, so an unauthenticated health check would always 401 | no `healthCheckPath` is set in `render.yaml`; Render falls back to a plain TCP listening check instead |

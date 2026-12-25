@@ -105,14 +105,14 @@ THUMBS_DIR.mkdir(exist_ok=True)
 INGEST_INTERVAL_S = 5
 
 # Hard floor between Gemini Flash calls (vision + analyze combined).
-# gemini-2.5-flash free tier: 20 RPD. 120s floor → max 1 call/2 min → 10 calls in a 20-min demo session.
+# 120s floor → max 1 call/2 min → 10 calls in a 20-min demo session.
 FLASH_MIN_GAP_S = 120
 
 # Tracks the last time we made a Gemini Flash call - shared across ingest loop and analyze handler.
 _last_flash_call: float = 0.0
 _next_scan_at: float = 0.0           # earliest wall-clock time the next Flash call is allowed
 _flash_calls_today: int = 0          # resets on server restart; used for on-screen budget display
-FLASH_DAILY_BUDGET = 18              # stop at 18 to keep 2 in reserve
+FLASH_DAILY_BUDGET = 18              # set when gemini-2.5-flash allowed 20 a day free (retired 2026-12-01)
 
 log.info("Vision model: %s  |  min gap between Flash calls: %ds", perception.VISION_MODEL, FLASH_MIN_GAP_S)
 
