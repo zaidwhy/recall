@@ -682,3 +682,10 @@ cloudflared tunnel --url http://localhost:8000
 - 2 tests added in tests/test_smoke.py (browser GET gets the page with 401; DELETE with an HTML Accept stays JSON 401). `pytest tests/ -q`: 46 passed. README badge 44 -> 46, live-link note updated.
 - Not verified: the Render redeploy (needs the push to trigger it, then `curl -H "Accept: text/html"` on the root); `docker build .` not run (no dependency or frontend change).
 - Vite 6.4.4 -> 6.4.5 (Dependabot #67, server.fs.deny bypass, dev server only). `npm run build` OK; `docker build .` not run.
+
+## 2026-12-26 - Vision model, /metrics, Vite 6.4.6
+
+- `gemini-2.5-flash` was retired on 2026-12-01; the default and `render.yaml` are now `gemini-3.5-flash-lite` (c5f7459). A value set by hand on Render's page still wins over the file: Zaid checks it (D-502).
+- `GET /metrics` (token needed): request count and time by route, vision calls by outcome, Prometheus text format, no new dependency. Labels never hold a path, memory id or search word, and unknown routes and methods share one row. `pytest tests -q`: 55 passed; also read from a real server on port 8093.
+- Vite 6.4.5 -> 6.4.6 (critical alert, dev server only); `npm run build` OK.
+- Not verified: `docker build .` (no Docker on this laptop), and `/metrics` on Render with the token.
