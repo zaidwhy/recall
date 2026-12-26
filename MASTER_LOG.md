@@ -696,3 +696,5 @@ cloudflared tunnel --url http://localhost:8000
 - `pytest tests -q`: 66 passed. Checked on a real server on port 8123: no token or search word in its log after bearer, query, wrong-token and WebSocket requests. `npm audit`: 0; `npm run build` OK.
 - Zaid: Render keeps past logs, and those hold the token if a `?token=` link was opened there. Set a new `RECALL_TOKEN` on Render.
 - Not run: `docker build .` (no Docker here), `run.cmd` itself.
+
+- Same day, after a second reader: spoken questions are no longer logged either (only their length), the sign-in form posts the token, and one right credential is enough beside a wrong one. `pytest tests -q`: 69 passed.

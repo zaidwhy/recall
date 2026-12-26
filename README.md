@@ -6,7 +6,7 @@
 # Recall - an AI with a photographic memory of your world
 
 [![CI](https://github.com/zaidwhy/recall/actions/workflows/ci.yml/badge.svg)](https://github.com/zaidwhy/recall/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-66%20passed%20offline-brightgreen)
+![Tests](https://img.shields.io/badge/tests-69%20passed%20offline-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12%2B-blue)
 ![Node](https://img.shields.io/badge/node-18%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -122,8 +122,8 @@ pip install -r backend/requirements.txt
 cp .env.example .env
 
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-# First log line should say: Vision model: gemini-3.5-flash-lite | min gap: 120s
-# If RECALL_TOKEN isn't set in .env, the next line logs a one-off generated token - copy it.
+# The log should say: Vision model: gemini-3.5-flash-lite | min gap: 120s
+# If RECALL_TOKEN isn't set in .env, the line above it holds a one-off generated token - copy it.
 
 # 3. Tunnel  (second terminal; gives the phone an HTTPS URL - required for camera + mic)
 cloudflared tunnel --url http://localhost:8000

@@ -9,6 +9,7 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
+from backend import memory, tools
 from backend.main import RECALL_TOKEN, app
 
 GOOD_TOKEN = os.environ["RECALL_TOKEN"]
@@ -125,3 +126,29 @@ def test_ws_survives_json_that_is_not_an_object(text):
         assert ws.receive_json() == {"type": "error", "detail": "a message must be a JSON object"}
         ws.send_text("{")
         assert ws.receive_json()["detail"] == "invalid json"
+
+
+def test_one_right_credential_is_enough_beside_a_wrong_one():
+    other = {"Authorization": "Bearer from-a-proxy"}
+    assert TestClient(app).get(f"/health?token={GOOD_TOKEN}", headers=other).status_code == 200
+    assert TestClient(app, cookies={"recall_token": GOOD_TOKEN}).get("/health?token=old", headers=other).status_code == 200
+    assert TestClient(app, cookies={"recall_token": "old"}).get("/health", headers=other).status_code == 401
+
+
+def test_the_sign_in_form_posts_the_token_and_sets_the_cookie():
+    client = TestClient(app, follow_redirects=False)
+    assert '<form action="/sign-in" method="post">' in client.get("/", headers={"Accept": "text/html"}).text
+    assert client.post("/sign-in", data={"token": "wrong"}).status_code == 401
+    assert client.post("/sign-in", data={"token": GOOD_TOKEN + "x" * 5000}).status_code == 401
+    assert client.cookies.get("recall_token") is None
+    page = client.post("/sign-in", data={"token": GOOD_TOKEN})
+    assert (page.status_code, page.headers["location"]) == (303, "/")
+    assert client.get("/health").status_code == 200
+
+
+def test_a_spoken_question_is_not_logged(monkeypatch, caplog):
+    monkeypatch.setattr(memory, "recall_for_tool", lambda query, since=None: {"matches": [], "confident": False})
+    with caplog.at_level(logging.INFO):
+        tools.handle_tool_call("recall_memory", {"query": "where is my passport"})
+    assert "no matches in store" in caplog.text
+    assert "passport" not in caplog.text

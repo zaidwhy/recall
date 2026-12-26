@@ -18,8 +18,8 @@ cd C:\Users\Asus\projects\recall
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-The first log line should read: `Vision model: gemini-3.5-flash-lite | min gap between Flash calls: 120s`.
-If `RECALL_TOKEN` isn't set in `.env`, a second line logs a one-off generated token for this run -
+The log should say: `Vision model: gemini-3.5-flash-lite | min gap between Flash calls: 120s`.
+If `RECALL_TOKEN` isn't set in `.env`, the line above that holds a one-off generated token for this run -
 copy it, since every route (and the tunnel) now requires it.
 
 ## Terminal 3 - tunnel (HTTPS for the phone)

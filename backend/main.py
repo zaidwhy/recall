@@ -19,7 +19,7 @@ import os
 import secrets
 import time
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
@@ -69,16 +69,32 @@ if not RECALL_TOKEN:
 _TOKEN_COOKIE = "recall_token"
 
 
+def _is_token(sent: str | None) -> bool:
+    return secrets.compare_digest((sent or "").encode("utf-8", "replace"), RECALL_TOKEN.encode("utf-8"))
+
+
 def _has_token(connection: HTTPConnection) -> bool:
+    """Any one right credential is enough: a proxy may add an Authorization header of its own."""
     scheme, _, bearer = connection.headers.get("authorization", "").partition(" ")
-    sent = (
-        connection.headers.get("x-recall-token")
-        or (bearer.strip() if scheme.lower() == "bearer" else "")
-        or connection.query_params.get("token")
-        or connection.cookies.get(_TOKEN_COOKIE)
-        or ""
-    )
-    return secrets.compare_digest(sent.encode("utf-8", "replace"), RECALL_TOKEN.encode("utf-8"))
+    return any([
+        _is_token(connection.headers.get("x-recall-token")),
+        scheme.lower() == "bearer" and _is_token(bearer.strip()),
+        _is_token(connection.query_params.get("token")),
+        _is_token(connection.cookies.get(_TOKEN_COOKIE)),
+    ])
+
+
+SIGN_IN_PATH = "/sign-in"
+MAX_SIGN_IN_BYTES = 4096
+
+
+async def _signed_in(request: Request) -> bool:
+    """The form posts the token, so it is in no address and no proxy's log."""
+    length = request.headers.get("content-length", "")
+    if not length.isdecimal() or int(length) > MAX_SIGN_IN_BYTES:
+        return False
+    fields = parse_qs((await request.body()).decode("utf-8", "replace"))
+    return _is_token(fields.get("token", [""])[0])
 
 
 # A visitor following the repo's live link sees this instead of a bare JSON 401, and the owner
@@ -100,7 +116,7 @@ background:#1b1d23;border:1px solid #6b6a64;border-radius:4px}
 including <code>/health</code>, needs the owner's token. Without it you get this page and a 401.</p>
 <p>To try it, run your own copy with your own Gemini key:
 <a href="https://github.com/zaidwhy/recall">github.com/zaidwhy/recall</a>.</p>
-<form action="/" method="get"><label for="token">Owner's token</label>
+<form action="/sign-in" method="post"><label for="token">Owner's token</label>
 <input id="token" name="token" type="password" autocomplete="current-password" required>
 <button>Open</button></form>
 </main></body></html>"""
@@ -110,6 +126,12 @@ class TokenAuthMiddleware(BaseHTTPMiddleware):
     """Requires RECALL_TOKEN (header, query param, or cookie) on every HTTP route."""
 
     async def dispatch(self, request: Request, call_next):
+        if request.method == "POST" and request.url.path == SIGN_IN_PATH:
+            if not await _signed_in(request):
+                return HTMLResponse(_TOKEN_REQUIRED_PAGE, status_code=401)
+            response = RedirectResponse("/", status_code=303)
+            response.set_cookie(_TOKEN_COOKIE, RECALL_TOKEN, httponly=True, samesite="lax")
+            return response
         page_load = request.method == "GET" and "text/html" in request.headers.get("accept", "")
         if not _has_token(request):
             if page_load:

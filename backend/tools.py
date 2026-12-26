@@ -80,10 +80,10 @@ def handle_tool_call(name: str, args: dict) -> dict:
     result = memory.recall_for_tool(query, since=since)
 
     if result["matches"]:
-        log.info("recall query=%r  top_dist=%.3f  confident=%s  (threshold=%.1f)",
-                 query, result["matches"][0].get("distance"), result["confident"], memory.RECALL_MAX_DISTANCE)
+        log.info("recall (%d characters asked)  top_dist=%.3f  confident=%s  (threshold=%.1f)",
+                 len(query), result["matches"][0].get("distance"), result["confident"], memory.RECALL_MAX_DISTANCE)
     else:
-        log.info("recall query=%r  no matches in store", query)
+        log.info("recall (%d characters asked)  no matches in store", len(query))
 
     now = time.time()
     matches = [
