@@ -22,13 +22,13 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
 
 load_dotenv()
 
-from . import memory, perception  # noqa: E402  (after load_dotenv so GEMINI_API_KEY is available)
+from . import memory, metrics, perception  # noqa: E402  (after load_dotenv so GEMINI_API_KEY is available)
 from .live import run_live  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(levelname)s  %(message)s")
@@ -93,6 +93,28 @@ class TokenAuthMiddleware(BaseHTTPMiddleware):
 
 
 app.add_middleware(TokenAuthMiddleware)
+
+_COUNTED_METHODS = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}
+
+
+class RequestMetricsMiddleware(BaseHTTPMiddleware):
+    """Times every request, refused ones included, so it has to wrap the token check."""
+
+    async def dispatch(self, request: Request, call_next):
+        started, status = time.perf_counter(), 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            # Only a matched API route has a pattern. Strangers choose the path and the method, so
+            # neither may become a label: each new value would be another row kept in memory.
+            route = getattr(request.scope.get("route"), "path", "unmatched")
+            method = request.method if request.method in _COUNTED_METHODS else "other"
+            metrics.http.observe(time.perf_counter() - started, method, route, str(status))
+
+
+app.add_middleware(RequestMetricsMiddleware)
 
 DIST_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -160,6 +182,11 @@ async def health() -> JSONResponse:
         "flash_budget": FLASH_DAILY_BUDGET,
         "next_scan_in_s": max(0, round(_next_scan_at - time.time())) if _next_scan_at > 0 else 0,
     })
+
+
+@app.get("/metrics")
+async def prometheus_metrics() -> PlainTextResponse:
+    return PlainTextResponse(metrics.render(), media_type="text/plain; version=0.0.4")
 
 
 @app.get("/memory")

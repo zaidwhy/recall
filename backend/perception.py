@@ -15,8 +15,10 @@ from functools import lru_cache
 import numpy as np
 from PIL import Image
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 from pydantic import BaseModel
+
+from . import metrics
 
 VISION_MODEL = os.environ.get("GEMINI_VISION_MODEL", "gemini-3.5-flash-lite")
 
@@ -68,20 +70,29 @@ def analyze_frame(jpeg_bytes: bytes) -> dict:
 
     Returns {objects, location_label, description, timestamp, latency_ms}.
     """
-    started = time.perf_counter()
-    resp = _client().models.generate_content(
-        model=VISION_MODEL,
-        contents=[
-            types.Part.from_bytes(data=jpeg_bytes, mime_type="image/jpeg"),
-            _PROMPT,
-        ],
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=Observation,
-            temperature=0.2,
-        ),
-    )
-    obs: Observation = resp.parsed
+    started, outcome = time.perf_counter(), "error"
+    try:
+        resp = _client().models.generate_content(
+            model=VISION_MODEL,
+            contents=[
+                types.Part.from_bytes(data=jpeg_bytes, mime_type="image/jpeg"),
+                _PROMPT,
+            ],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=Observation,
+                temperature=0.2,
+            ),
+        )
+        obs: Observation | None = resp.parsed
+        if obs is None:
+            raise ValueError("Gemini's answer did not fit the observation schema")
+        outcome = "ok"
+    except errors.APIError as exc:
+        outcome = "rate_limited" if exc.code == 429 else "error"
+        raise
+    finally:
+        metrics.vision.observe(time.perf_counter() - started, outcome)
     return {
         "objects": obs.objects,
         "location_label": obs.location_label,

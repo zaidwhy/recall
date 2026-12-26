@@ -97,6 +97,7 @@ Most "AI + camera" projects pipe a frame to a vision model and echo the response
 - **WS reconnect banner** - if the tunnel drops, a yellow banner appears with a one-tap reconnect button
 - **Empty recording state** - when recording has started but no scenes exist yet, shows a helpful prompt instead of a blank screen
 - **Rate-limit backoff** - on 429 errors the backend parses the retry delay from Gemini's response and sleeps exactly that long
+- **Metrics** - `/metrics` (token needed, like every route) gives request counts and times by route, and vision calls by outcome, in the Prometheus text format. It holds no paths, memory ids or search words
 - **Daily budget guard** - ingest loop and analyze handler share a counter; stops at 18 calls. The counter is in memory: it resets when the server restarts, not at midnight
 
 ---

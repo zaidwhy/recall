@@ -18,6 +18,20 @@ Everything except two secrets is already in the repo: `Dockerfile` (multi-stage:
 - No persistent disk: `data/` (ChromaDB memories, thumbnails) resets on redeploy and on wake after spin-down. Revisit with a paid disk only if someone other than Zaid depends on the memories.
 - Render's HTTP health check is intentionally not configured (`/health` is token-gated); Render falls back to a TCP check.
 
+## Metrics
+
+`GET /metrics` answers in the Prometheus text format and needs the token, so the scrape config passes it:
+
+```yaml
+scrape_configs:
+  - job_name: recall
+    scheme: https
+    params: {token: ["<RECALL_TOKEN>"]}
+    static_configs: [{targets: ["recall-o9hg.onrender.com"]}]
+```
+
+Counters restart from zero with the process. On the free plan a scrape every few minutes also stops the service from sleeping, which uses up the shared 750 hours a month: read the page by hand there instead.
+
 ## Rollback
 
 Render -> service -> Deploys -> pick the previous successful deploy -> **Rollback**. Config changes go through `render.yaml` in git, never only in the dashboard.
