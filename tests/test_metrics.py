@@ -54,6 +54,18 @@ def test_strangers_cannot_grow_the_page():
     assert requests_counted() == {'method="other",route="unmatched",status="401"': 20}
 
 
+def test_files_that_were_served_are_not_counted_as_unmatched(tmp_path):
+    from starlette.staticfiles import StaticFiles
+    from starlette.testclient import TestClient as Client
+
+    from backend.main import RequestMetricsMiddleware
+
+    (tmp_path / "app.js").write_text("1")
+    served = RequestMetricsMiddleware(StaticFiles(directory=tmp_path))
+    Client(served).get("/app.js")
+    assert requests_counted() == {'method="GET",route="static",status="200"': 1}
+
+
 def test_buckets_are_cumulative_and_an_edge_value_belongs_below_it():
     timings = metrics.Timings("t", "about", ("k",))
     for seconds in (0.01, 0.02, 99.0):

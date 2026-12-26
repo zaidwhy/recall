@@ -4,6 +4,29 @@ All notable changes to this project. Each entry maps to a dev session / week.
 
 ---
 
+## Token handling and logs (2026-12-26)
+
+This file has no entries between June and December 2026; `MASTER_LOG.md` covers that time.
+
+### Security
+- The server log no longer holds the query of any address. Before this, `?token=` and search words were written to it in full. If your log is stored anywhere, set a new `RECALL_TOKEN`.
+- `Authorization: Bearer <token>` is accepted, and the documented `/metrics` scrape uses it instead of a URL parameter.
+- Opening a page with `?token=` sets the cookie and redirects to the same page without it.
+
+### Added
+- The 401 page asks for the token, so the first visit needs no hand-made URL.
+- `GET /metrics`: requests by route and vision calls by outcome.
+
+### Fixed
+- A WebSocket text that is valid JSON but not an object (`5`) no longer ends the session.
+- `run.cmd` waited its full 30 seconds because a 401 counted as "not up yet".
+- Files served from the frontend build are counted as `static` in `/metrics`, not `unmatched`.
+
+### Changed
+- The default vision model is `gemini-3.5-flash-lite`; `gemini-2.5-flash` was retired on 2026-12-01.
+
+---
+
 ## Phone UX Polish (2026-06-23)
 
 ### Changed - `frontend/src/App.jsx`

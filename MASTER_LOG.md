@@ -689,3 +689,10 @@ cloudflared tunnel --url http://localhost:8000
 - `GET /metrics` (token needed): request count and time by route, vision calls by outcome, Prometheus text format, no new dependency. Labels never hold a path, memory id or search word, and unknown routes and methods share one row. `pytest tests -q`: 55 passed; also read from a real server on port 8093.
 - Vite 6.4.5 -> 6.4.6 (critical alert, dev server only); `npm run build` OK.
 - Not verified: `docker build .` (no Docker on this laptop), and `/metrics` on Render with the token.
+
+## 2026-12-26 (later) - Token out of the logs
+
+- A cold reader found that `?token=` and search words were written to the uvicorn access log, that `Authorization: Bearer` was refused, that a WebSocket text `5` ended the session, that `run.cmd` never saw the server as ready, and that the quick start wrote a UTF-16 key file on Windows PowerShell 5.1. All fixed; details in `CHANGELOG.md`.
+- `pytest tests -q`: 66 passed. Checked on a real server on port 8123: no token or search word in its log after bearer, query, wrong-token and WebSocket requests. `npm audit`: 0; `npm run build` OK.
+- Zaid: Render keeps past logs, and those hold the token if a `?token=` link was opened there. Set a new `RECALL_TOKEN` on Render.
+- Not run: `docker build .` (no Docker here), `run.cmd` itself.

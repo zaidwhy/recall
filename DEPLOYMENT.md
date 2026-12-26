@@ -9,7 +9,7 @@ Everything except two secrets is already in the repo: `Dockerfile` (multi-stage:
    - `GEMINI_API_KEY` - from https://aistudio.google.com/apikey (free tier; do not enable billing, it removes the free quota).
    - `RECALL_TOKEN` - any long random string (`python -c "import secrets; print(secrets.token_urlsafe(24))"`). Every route and the WebSocket require it.
 3. Deploy. First build takes a few minutes (Node build + Python deps).
-4. Open `https://<service>.onrender.com/?token=<RECALL_TOKEN>` once on the phone; the server sets an httponly cookie so later visits need no query string.
+4. Open `https://<service>.onrender.com` once on the phone and enter the token; the server sets an httponly cookie, so later visits need nothing.
 5. Set the GitHub repo homepage to the service URL (`gh repo edit zaidwhy/recall --homepage https://<service>.onrender.com`) and add the URL to the README "Live" line. Verify with `curl -sI -L <url>` (a 401 JSON is expected without the token; that means the service is up).
 
 ## What to expect on the free plan
@@ -20,13 +20,13 @@ Everything except two secrets is already in the repo: `Dockerfile` (multi-stage:
 
 ## Metrics
 
-`GET /metrics` answers in the Prometheus text format and needs the token, so the scrape config passes it:
+`GET /metrics` answers in the Prometheus text format and needs the token, so the scrape config passes it in a header (a token in the URL would be written to every log on the way):
 
 ```yaml
 scrape_configs:
   - job_name: recall
     scheme: https
-    params: {token: ["<RECALL_TOKEN>"]}
+    authorization: {credentials: "<RECALL_TOKEN>"}
     static_configs: [{targets: ["recall-o9hg.onrender.com"]}]
 ```
 

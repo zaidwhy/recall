@@ -19,12 +19,14 @@ import os
 import secrets
 import time
 from pathlib import Path
+from urllib.parse import urlencode
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import HTTPConnection
 
 load_dotenv()
 
@@ -33,6 +35,23 @@ from .live import run_live  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(levelname)s  %(message)s")
 log = logging.getLogger("recall")
+
+
+class DropQueryStrings(logging.Filter):
+    """Cuts the query off every address uvicorn logs: it can hold the token or a search."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                arg.partition("?")[0] if isinstance(arg, str) and arg.startswith("/") else arg
+                for arg in record.args
+            )
+        return True
+
+
+# uvicorn.access logs HTTP requests, uvicorn.error logs WebSocket handshakes.
+for _name in ("uvicorn.access", "uvicorn.error"):
+    logging.getLogger(_name).addFilter(DropQueryStrings())
 
 app = FastAPI(title="Recall", version="0.2.0")
 
@@ -50,16 +69,20 @@ if not RECALL_TOKEN:
 _TOKEN_COOKIE = "recall_token"
 
 
-def _request_token(request: Request) -> str | None:
-    return (
-        request.headers.get("x-recall-token")
-        or request.query_params.get("token")
-        or request.cookies.get(_TOKEN_COOKIE)
+def _has_token(connection: HTTPConnection) -> bool:
+    scheme, _, bearer = connection.headers.get("authorization", "").partition(" ")
+    sent = (
+        connection.headers.get("x-recall-token")
+        or (bearer.strip() if scheme.lower() == "bearer" else "")
+        or connection.query_params.get("token")
+        or connection.cookies.get(_TOKEN_COOKIE)
+        or ""
     )
+    return secrets.compare_digest(sent.encode("utf-8", "replace"), RECALL_TOKEN.encode("utf-8"))
 
 
-# A visitor following the repo's live link sees this instead of a bare JSON 401. It names
-# no route, token format or memory count: the page says the service is up, nothing more.
+# A visitor following the repo's live link sees this instead of a bare JSON 401, and the owner
+# signs in here. It gives no route list, token format or memory count.
 _TOKEN_REQUIRED_PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -69,12 +92,17 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#10111
 font:16px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;padding:16px;box-sizing:border-box}
 main{max-width:34rem}h1{font-size:1.1rem;color:#f2efe6;margin:0 0 .75rem}
 code{color:#e8b04a}a{color:#e8b04a}
+label{display:block}input,button{font:inherit;padding:.5rem;margin:.25rem .25rem 0 0;color:#f2efe6;
+background:#1b1d23;border:1px solid #6b6a64;border-radius:4px}
 </style></head><body><main>
 <h1>Recall is running. This instance is private.</h1>
 <p>Recall remembers what a camera and screen have seen, so every route on this deployment,
 including <code>/health</code>, needs the owner's token. Without it you get this page and a 401.</p>
 <p>To try it, run your own copy with your own Gemini key:
 <a href="https://github.com/zaidwhy/recall">github.com/zaidwhy/recall</a>.</p>
+<form action="/" method="get"><label for="token">Owner's token</label>
+<input id="token" name="token" type="password" autocomplete="current-password" required>
+<button>Open</button></form>
 </main></body></html>"""
 
 
@@ -82,11 +110,18 @@ class TokenAuthMiddleware(BaseHTTPMiddleware):
     """Requires RECALL_TOKEN (header, query param, or cookie) on every HTTP route."""
 
     async def dispatch(self, request: Request, call_next):
-        if _request_token(request) != RECALL_TOKEN:
-            if request.method == "GET" and "text/html" in request.headers.get("accept", ""):
+        page_load = request.method == "GET" and "text/html" in request.headers.get("accept", "")
+        if not _has_token(request):
+            if page_load:
                 return HTMLResponse(_TOKEN_REQUIRED_PAGE, status_code=401)
             return JSONResponse({"error": "unauthorized"}, status_code=401)
-        response = await call_next(request)
+        if page_load and "token" in request.query_params:
+            # The cookie takes over, so the token leaves the address bar and any screenshot of it.
+            rest = urlencode([(k, v) for k, v in request.query_params.multi_items() if k != "token"])
+            path = "/" + request.url.path.lstrip("/")
+            response = RedirectResponse(f"{path}?{rest}" if rest else path, status_code=303)
+        else:
+            response = await call_next(request)
         if request.cookies.get(_TOKEN_COOKIE) != RECALL_TOKEN:
             response.set_cookie(_TOKEN_COOKIE, RECALL_TOKEN, httponly=True, samesite="lax")
         return response
@@ -109,7 +144,8 @@ class RequestMetricsMiddleware(BaseHTTPMiddleware):
         finally:
             # Only a matched API route has a pattern. Strangers choose the path and the method, so
             # neither may become a label: each new value would be another row kept in memory.
-            route = getattr(request.scope.get("route"), "path", "unmatched")
+            fallback = "static" if status in (200, 206, 304) else "unmatched"
+            route = getattr(request.scope.get("route"), "path", fallback)
             method = request.method if request.method in _COUNTED_METHODS else "other"
             metrics.http.observe(time.perf_counter() - started, method, route, str(status))
 
@@ -358,12 +394,7 @@ async def ws(websocket: WebSocket) -> None:
     Binary messages: mic audio (PCM16 @ 16 kHz) for an active Live session.
     Binary out: Gemini Live audio (PCM @ 24 kHz). See live.py.
     """
-    token = (
-        websocket.headers.get("x-recall-token")
-        or websocket.query_params.get("token")
-        or websocket.cookies.get(_TOKEN_COOKIE)
-    )
-    if token != RECALL_TOKEN:
+    if not _has_token(websocket):
         await websocket.close(code=4401)
         return
     await websocket.accept()
@@ -393,6 +424,9 @@ async def ws(websocket: WebSocket) -> None:
                 msg = json.loads(raw)
             except json.JSONDecodeError:
                 await websocket.send_json({"type": "error", "detail": "invalid json"})
+                continue
+            if not isinstance(msg, dict):
+                await websocket.send_json({"type": "error", "detail": "a message must be a JSON object"})
                 continue
 
             mtype = msg.get("type")

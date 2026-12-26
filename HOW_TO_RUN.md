@@ -33,8 +33,8 @@ cloudflared prints an `https://*.trycloudflare.com` URL. Open that URL on your p
 
 ## On the phone
 
-1. Open the tunnel URL with `?token=<RECALL_TOKEN>` appended, once - a cookie carries the token
-   for later visits from that browser (the tunnel is public, so every route now checks it).
+1. Open the tunnel URL and enter the token once - a cookie carries it for later visits from that
+   browser (the tunnel is public, so every route checks it).
 2. Tap **Start camera**. Recording begins automatically.
 3. Point the camera around the room. The pill shows when a scan fires; the Debug panel shows how many vision calls are used.
 4. Hold the circular button and ask out loud, e.g. "where did I leave my keys?" Release to send.

@@ -3,8 +3,10 @@
 Offline, no GEMINI_API_KEY needed: perception/memory only touch Gemini/ChromaDB on
 first *use*, not on import (see backend/perception.py::_client, backend/memory.py::_col).
 """
+import logging
 import os
 
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.main import RECALL_TOKEN, app
@@ -85,3 +87,41 @@ def test_ws_with_token_is_accepted():
     client = TestClient(app)
     with client.websocket_connect(f"/ws?token={GOOD_TOKEN}") as ws:
         ws.close()
+
+
+@pytest.mark.parametrize("sent, status", [
+    (f"Bearer {GOOD_TOKEN}", 200),
+    (f"Basic {GOOD_TOKEN}", 401),
+    ("Bearer t\u00f6ken", 401),
+])
+def test_bearer_header(sent, status):
+    headers = {b"Authorization": sent.encode("latin-1")}
+    assert TestClient(app).get("/health", headers=headers).status_code == status
+
+
+def test_opening_the_page_with_the_token_moves_it_from_the_address_to_the_cookie():
+    client = TestClient(app, follow_redirects=False)
+    page = client.get(f"/?token={GOOD_TOKEN}&view=map", headers={"Accept": "text/html"})
+    assert (page.status_code, page.headers["location"]) == (303, "/?view=map")
+    assert client.cookies.get("recall_token") == GOOD_TOKEN
+
+
+@pytest.mark.parametrize("logger", ["uvicorn.access", "uvicorn.error"])
+def test_token_and_search_words_stay_out_of_the_server_log(logger, caplog):
+    log = logging.getLogger(logger)
+    log.addHandler(caplog.handler)
+    try:
+        log.warning('%s - "%s %s"', "1.2.3.4:5", "GET", f"/api/search?q=passport&token={GOOD_TOKEN}")
+    finally:
+        log.removeHandler(caplog.handler)
+    assert '1.2.3.4:5 - "GET /api/search"' in caplog.text
+    assert "passport" not in caplog.text and GOOD_TOKEN not in caplog.text
+
+
+@pytest.mark.parametrize("text", ["5", "[]", "null", '"ping"'])
+def test_ws_survives_json_that_is_not_an_object(text):
+    with TestClient(app).websocket_connect(f"/ws?token={GOOD_TOKEN}") as ws:
+        ws.send_text(text)
+        assert ws.receive_json() == {"type": "error", "detail": "a message must be a JSON object"}
+        ws.send_text("{")
+        assert ws.receive_json()["detail"] == "invalid json"

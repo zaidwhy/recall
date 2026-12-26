@@ -6,7 +6,7 @@
 # Recall - an AI with a photographic memory of your world
 
 [![CI](https://github.com/zaidwhy/recall/actions/workflows/ci.yml/badge.svg)](https://github.com/zaidwhy/recall/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-55%20passed%20offline-brightgreen)
+![Tests](https://img.shields.io/badge/tests-66%20passed%20offline-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12%2B-blue)
 ![Node](https://img.shields.io/badge/node-18%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -118,8 +118,8 @@ python -m venv .venv
 .venv\Scripts\activate   # Windows; macOS/Linux: source .venv/bin/activate
 pip install -r backend/requirements.txt
 
-# Add your key to .env
-echo GEMINI_API_KEY=your_key_here > .env
+# Copy the template, then put your GEMINI_API_KEY in the copy
+cp .env.example .env
 
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 # First log line should say: Vision model: gemini-3.5-flash-lite | min gap: 120s
@@ -127,7 +127,7 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 
 # 3. Tunnel  (second terminal; gives the phone an HTTPS URL - required for camera + mic)
 cloudflared tunnel --url http://localhost:8000
-# Open https://<tunnel>.trycloudflare.com/?token=<RECALL_TOKEN> once - a cookie carries it after that.
+# Open the https://<tunnel>.trycloudflare.com URL and enter the token once - a cookie carries it after that.
 
 # 4. Open the tunnel URL on your phone → Start camera → recording begins automatically
 ```
